@@ -66,7 +66,13 @@ private struct Show: ParsableCommand {
         }
 
         if let endComponents = endDate, let date = endComponents.date {
-            end = date
+            // If end date has no time components (date-only input), add 1 day to span the full day
+            // This is needed because EventKit's predicate treats end dates as exclusive
+            if endComponents.hour == nil && endComponents.minute == nil && endComponents.second == nil {
+                end = cal.date(byAdding: .day, value: 1, to: cal.startOfDay(for: date))!
+            } else {
+                end = date
+            }
         } else {
             // End of today
             end = cal.date(byAdding: .day, value: 1, to: cal.startOfDay(for: Date()))!
