@@ -63,3 +63,6 @@ fastlane/test_output
 
 # VS Code
 .vscode/
+
+# Claude Code
+.claude/
