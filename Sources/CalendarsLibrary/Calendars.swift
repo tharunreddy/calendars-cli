@@ -243,6 +243,7 @@ public final class Calendars {
         location: String?,
         notes: String?,
         url: String?,
+        attendees: [String]?,
         alarms: [Int]?,
         recurrence: RecurrenceRule?,
         outputFormat: OutputFormat
@@ -257,6 +258,15 @@ public final class Calendars {
 
         if let urlString = url, let eventURL = URL(string: urlString) {
             event.url = eventURL
+        }
+
+        // Add attendees
+        if let attendees = attendees, !attendees.isEmpty {
+            // New events created by the user are generally organized by the user.
+            let participants = attendees.compactMap { createParticipant(email: $0) }
+            if !participants.isEmpty {
+                event.setValue(participants, forKey: "attendees")
+            }
         }
 
         // Add alarms
@@ -302,6 +312,7 @@ public final class Calendars {
         newLocation: String?,
         newNotes: String?,
         newUrl: String?,
+        newAttendees: [String]?,
         newAlarms: [Int]?,
         newCalendarName: String?,
         newAllDay: Bool?,
@@ -336,6 +347,18 @@ public final class Calendars {
         if let calName = newCalendarName {
             event.calendar = self.calendar(withName: calName)
         }
+
+        if let attendees = newAttendees, !attendees.isEmpty {
+            if let organizer = event.organizer, !organizer.isCurrentUser {
+                 print("Cannot add attendees: You are not the organizer of this event.")
+            } else {
+                let participants = attendees.compactMap { createParticipant(email: $0) }
+                if !participants.isEmpty {
+                    event.setValue(participants, forKey: "attendees")
+                }
+            }
+        }
+
         if let alarmMinutes = newAlarms {
             // Remove existing alarms
             if let existingAlarms = event.alarms {
@@ -430,6 +453,17 @@ public final class Calendars {
     private func getCalendars() -> [EKCalendar] {
         return Store.calendars(for: .event)
             .filter { $0.allowsContentModifications }
+    }
+
+    private func createParticipant(email: String) -> EKParticipant? {
+        let clazz: AnyClass? = NSClassFromString("EKAttendee")
+        guard let type = clazz as? NSObject.Type else { return nil }
+        let participant = type.init()
+        participant.setValue(email, forKey: "emailAddress")
+        if let url = URL(string: "mailto:\(email)") {
+            participant.setValue(url, forKey: "URL")
+        }
+        return participant as? EKParticipant
     }
 }
 
