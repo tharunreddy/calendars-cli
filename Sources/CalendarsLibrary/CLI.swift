@@ -134,6 +134,11 @@ private struct Add: ParsableCommand {
     var url: String?
 
     @Option(
+        name: .shortAndLong,
+        help: "Attendee email address (can specify multiple)")
+    var attendee: [String] = []
+
+    @Option(
         name: .long,
         help: "Minutes before event to trigger alarm (can specify multiple)")
     var alarm: [Int] = []
@@ -191,6 +196,7 @@ private struct Add: ParsableCommand {
             location: location,
             notes: notes,
             url: url,
+            attendees: attendee.isEmpty ? nil : attendee,
             alarms: alarm.isEmpty ? nil : alarm,
             recurrence: recurrence,
             outputFormat: format)
@@ -236,6 +242,11 @@ private struct Edit: ParsableCommand {
     var url: String?
 
     @Option(
+        name: .shortAndLong,
+        help: "New attendee email address (can specify multiple)")
+    var attendee: [String] = []
+
+    @Option(
         name: .long,
         help: "New alarm minutes before event (replaces existing alarms)")
     var alarm: [Int] = []
@@ -273,6 +284,7 @@ private struct Edit: ParsableCommand {
             newLocation: location,
             newNotes: notes,
             newUrl: url,
+            newAttendees: attendee.isEmpty ? nil : attendee,
             newAlarms: alarm.isEmpty ? nil : alarm,
             newCalendarName: calendar,
             newAllDay: allDay ? true : nil,
