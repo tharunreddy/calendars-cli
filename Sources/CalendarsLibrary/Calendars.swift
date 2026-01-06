@@ -458,12 +458,20 @@ public final class Calendars {
     private func createParticipant(email: String) -> EKParticipant? {
         let clazz: AnyClass? = NSClassFromString("EKAttendee")
         guard let type = clazz as? NSObject.Type else { return nil }
+
+        // Use the proper initializer to ensure all internal state is set correctly
+        let sel = NSSelectorFromString("initWithName:emailAddress:phoneNumber:url:")
+        guard let method = class_getInstanceMethod(type, sel) else { return nil }
+
+        let url = URL(string: "mailto:\(email)")
         let participant = type.init()
-        participant.setValue(email, forKey: "emailAddress")
-        if let url = URL(string: "mailto:\(email)") {
-            participant.setValue(url, forKey: "URL")
-        }
-        return participant as? EKParticipant
+
+        typealias InitMethod = @convention(c) (AnyObject, Selector, String?, String?, String?, URL?) -> AnyObject?
+        let imp = method_getImplementation(method)
+        let fn = unsafeBitCast(imp, to: InitMethod.self)
+
+        guard let result = fn(participant, sel, email, email, nil, url) else { return nil }
+        return result as? EKParticipant
     }
 }
 
