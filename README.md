@@ -1,6 +1,6 @@
 # calendars-cli
 
-A command-line interface for interacting with macOS Calendar from the terminal.
+A powerful command-line interface for interacting with macOS Calendar. Manage your events, calendars, and schedules directly from your terminal.
 
 ## Installation
 
@@ -18,14 +18,16 @@ This will build the release version and install it to `/usr/local/bin/calendars-
 swift build -c release
 ```
 
-The binary will be at `.build/release/calendars-cli`.
+The binary will be located at `.build/release/calendars-cli`.
 
 ## Usage
 
 ### List Calendars
 
+List all available calendars on your system.
+
 ```bash
-# List all available calendars
+# List all calendars
 calendars-cli show-calendars
 
 # Output as JSON
@@ -34,64 +36,94 @@ calendars-cli show-calendars --format json
 
 ### Show Events
 
+List events within a specific date range. Defaults to today's events if no date range is specified.
+
 ```bash
-# Show today's events (default)
+# Show today's events
 calendars-cli show
 
 # Show events for a specific calendar
 calendars-cli show --calendar "Work"
 
-# Show events in a date range
+# Show events in a specific date range
 calendars-cli show --start-date "tomorrow" --end-date "next friday"
 
-# Show events sorted by start time
-calendars-cli show --sort start-date
+# Sort events
+calendars-cli show --sort start-date --sort-order ascending
 
 # Output as JSON
 calendars-cli show --format json
 ```
 
+**Options:**
+- `--calendar`: Filter by calendar name.
+- `--start-date`: Start date for search (natural language supported).
+- `--end-date`: End date for search (natural language supported).
+- `--sort`: Sort field (`start-date`, `end-date`, `title`, `location`, `notes`).
+- `--sort-order`: Sort order (`ascending`, `descending`).
+- `--format`: Output format (`plain`, `json`).
+
 ### Add Events
 
+Create new events with various options like attendees, alarms, and recurrence rules.
+
 ```bash
-# Add an event with start and end times
+# Basic event
 calendars-cli add "Team Meeting" --start "tomorrow 2pm" --end "tomorrow 3pm"
 
-# Add to a specific calendar
-calendars-cli add "Lunch" --start "today 12pm" --end "today 1pm" --calendar "Personal"
+# Add to specific calendar
+calendars-cli add "Lunch" --calendar "Personal" --start "today 12pm" --end "today 1pm"
 
-# Add an all-day event
+# All-day event
 calendars-cli add "Vacation" --all-day --start "next monday"
 
-# Add with location and notes
-calendars-cli add "Doctor Appointment" --start "friday 10am" --end "friday 11am" \
-    --location "123 Medical Center" --notes "Annual checkup"
+# Detailed event
+calendars-cli add "Doctor Appointment" \
+    --start "friday 10am" --end "friday 11am" \
+    --location "123 Medical Center" \
+    --notes "Bring insurance card" \
+    --url "https://hospital.com"
 
-# Add with alarm (15 minutes before)
-calendars-cli add "Interview" --start "tomorrow 3pm" --end "tomorrow 4pm" --alarm 15
+# Add attendees and alarms
+calendars-cli add "Interview" \
+    --start "tomorrow 3pm" --end "tomorrow 4pm" \
+    --attendee "interviewer@company.com" \
+    --alarm 15 \
+    --alarm 60
 
-# Add recurring event
-calendars-cli add "Weekly Standup" --start "monday 9am" --end "monday 9:30am" \
+# Recurring event
+calendars-cli add "Weekly Standup" \
+    --start "monday 9am" --end "monday 9:30am" \
     --recurrence "every week"
 ```
 
+**Options:**
+- `--calendar`: Target calendar.
+- `--start`, `--end`: Event timing (natural language).
+- `--all-day`: Mark as an all-day event.
+- `--location`: Event location.
+- `--notes`: Event notes/description.
+- `--url`: Associated URL.
+- `--attendee`: Email address of attendee (can be used multiple times).
+- `--alarm`: Alarm in minutes before the event (can be used multiple times).
+- `--recurrence`: Recurrence rule (e.g., "every week").
+
 ### Edit Events
 
+Modify existing events. You'll need the event ID, which can be retrieved using the `show` command (with JSON format or plain text output).
+
 ```bash
-# Edit event title
 calendars-cli edit <event-id> --title "New Title"
-
-# Change event time
-calendars-cli edit <event-id> --start "tomorrow 3pm" --end "tomorrow 4pm"
-
-# Move to different calendar
-calendars-cli edit <event-id> --calendar "Work"
-
-# Add/update location
-calendars-cli edit <event-id> --location "Conference Room A"
+calendars-cli edit <event-id> --start "tomorrow 4pm" --end "tomorrow 5pm"
+calendars-cli edit <event-id> --location "Conference Room B"
+calendars-cli edit <event-id> --recurrence "every month"
 ```
 
+**Note:** You can only add or update attendees for events where you are the organizer.
+
 ### Delete Events
+
+Remove an event by its identifier.
 
 ```bash
 calendars-cli delete <event-id>
@@ -99,46 +131,51 @@ calendars-cli delete <event-id>
 
 ### Create New Calendar
 
-```bash
-calendars-cli new-calendar "Projects"
+Create a new calendar in your default or specified source (e.g., iCloud, Local).
 
-# Specify source (iCloud, local, etc.)
-calendars-cli new-calendar "Projects" --source "iCloud"
+```bash
+calendars-cli new-calendar "Project X"
+calendars-cli new-calendar "Project X" --source "iCloud"
 ```
 
 ## Natural Language Dates
 
-The CLI supports natural language date parsing:
+The CLI uses a powerful natural language parser for dates and times. You can use phrases like:
 
-- `today`, `tomorrow`, `yesterday`
-- `next monday`, `this friday`
-- `in 3 days`, `in 2 weeks`
-- `2pm`, `14:00`, `9:30am`
-- `tomorrow 2pm`, `next friday 10am`
-- `Dec 25`, `2025-01-15`
+- **Relative dates:** `today`, `tomorrow`, `yesterday`, `in 3 days`, `next friday`
+- **Times:** `2pm`, `14:00`, `9:30am`, `noon`, `midnight`
+- **Combined:** `tomorrow 2pm`, `next monday at 10am`, `friday evening`
+- **Explicit:** `2023-12-25`, `Jan 15 2024`
 
 ## Recurrence Rules
 
-Natural language recurrence patterns:
+Define repeating events using natural language patterns:
 
-- `every day` - daily
-- `every week` - weekly
-- `every 2 weeks` - bi-weekly
-- `every month` - monthly
-- `every year` - yearly
-- `daily for 10 times` - daily with occurrence count
-- `weekly until Dec 2025` - weekly until specific date
+- `every day` / `daily`
+- `every week` / `weekly`
+- `every 2 weeks`
+- `every month` / `monthly`
+- `every year` / `yearly`
+- `daily for 10 times` (limit by occurrence count)
+- `weekly until Dec 2025` (limit by end date)
 
 ## Output Formats
 
-- `--format plain` (default) - Human-readable output
-- `--format json` - JSON output for scripting
+- **Plain (Default):** Human-readable text format.
+- **JSON:** Machine-readable JSON, useful for scripting and integration with other tools.
 
 ## Calendar Access
 
-On first run, macOS will prompt you to grant calendar access. You can also grant access via:
+On the first run, macOS will ask for permission to access your calendars. If you need to change this later, go to:
 
-**System Settings > Privacy & Security > Calendar**
+**System Settings > Privacy & Security > Calendars**
+
+## Credits
+
+This project was inspired by and/or utilizes concepts from:
+
+- [reminders-cli](https://github.com/keith/reminders-cli) by Keith Smiley
+- [mcp-ical](https://github.com/Omar-V2/mcp-ical) by Omar Al-Walaie
 
 ## License
 
