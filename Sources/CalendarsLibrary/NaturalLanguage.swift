@@ -16,11 +16,14 @@ func calendarComponents(except removedComponents: Set<Calendar.Component> = []) 
     return allComponents.subtracting(removedComponents)
 }
 
-private func components(from string: String) -> DateComponents? {
+private let detector: NSDataDetector = {
     guard let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.date.rawValue) else {
         fatalError("error: failed to create NSDataDetector")
     }
+    return detector
+}()
 
+private func components(from string: String) -> DateComponents? {
     let range = NSRange(string.startIndex..<string.endIndex, in: string)
 
     let matches = detector.matches(in: string, options: .anchored, range: range)
