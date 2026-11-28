@@ -6,6 +6,7 @@ ARCHIVE=$(EXECUTABLE).tar.gz
 
 build-release:
 	swift build --configuration release -Xswiftc -warnings-as-errors --arch arm64
+	codesign --force --sign - $(RELEASE_BUILD)/$(EXECUTABLE)
 
 package: build-release
 	$(RELEASE_BUILD)/$(EXECUTABLE) --generate-completion-script zsh > _calendars

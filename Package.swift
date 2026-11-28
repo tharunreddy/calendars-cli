@@ -15,7 +15,16 @@ let package = Package(
     targets: [
         .executableTarget(
             name: "calendars",
-            dependencies: ["CalendarsLibrary"]
+            dependencies: ["CalendarsLibrary"],
+            exclude: ["Info.plist"],
+            linkerSettings: [
+                .unsafeFlags([
+                    "-Xlinker", "-sectcreate",
+                    "-Xlinker", "__TEXT",
+                    "-Xlinker", "__info_plist",
+                    "-Xlinker", "Sources/calendars/Info.plist",
+                ])
+            ]
         ),
         .target(
             name: "CalendarsLibrary",
